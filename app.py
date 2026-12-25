@@ -114,6 +114,80 @@ def get_ai_image(img_pil, token, prompt):
     try:
         q = urllib.parse.quote(prompt + ", cartoon, colorful")
         for base in ["https://image.pollinations.ai/prompt/", "https://gen.pollinations.ai/image/"]:
+def get_ai_image(img_pil, token, prompt):
+    import io, tempfile, time, requests, urllib.parse, os
+    img_small = img_pil.copy()
+    img_small.thumbnail((512, 512))
+    tmp_in = tempfile.NamedTemporaryFile(delete=False, suffix=".png")
+    img_small.save(tmp_in.name); tmp_in.close()
+    buf = io.BytesIO(); img_small.save(buf, format="PNG"); img_bytes = buf.getvalue()
+
+    # ===== TOP 15 AI - SABSE BADHIYA WALE =====
+    # 1. SPACES WALE - 8 AI - Sabse zyada chalte hai
+    try:
+        from gradio_client import Client, handle_file
+        spaces = [
+            "Qwen/Qwen-Image-Edit-2509",
+            "Qwen/Qwen-Image-Edit",
+            "multimodalart/Qwen-Image-Edit",
+            "black-forest-labs/FLUX.1-schnell",
+            "tonyassi/cartoonizer",
+            "akhaliq/AnimeGANv2",
+            "peteromallet/adversarial",
+            "multimodalart/FLUX.1-dev",
+        ]
+        for space in spaces:
+            try:
+                st.info(f"AI try kar raha hu: {space} ...")
+                client = Client(space, hf_token=token if token else None)
+                try:
+                    res = client.predict(image=handle_file(tmp_in.name), prompt=prompt, api_name="/infer")
+                except:
+                    try:
+                        res = client.predict(handle_file(tmp_in.name), prompt, api_name="/infer")
+                    except:
+                        res = client.predict(handle_file(tmp_in.name), api_name="/predict")
+                out_path = None
+                if isinstance(res, str) and os.path.exists(res): out_path = res
+                elif isinstance(res, (list, tuple)):
+                    for x in res:
+                        if isinstance(x, str) and os.path.exists(x): out_path = x; break
+                        if isinstance(x, dict) and "path" in x: out_path = x["path"]; break
+                elif isinstance(res, dict) and "path" in res: out_path = res["path"]
+                if out_path:
+                    return Image.open(out_path).convert("RGB"), f"REAL AI - {space}"
+            except:
+                continue
+    except:
+        pass
+
+    # 2. HF INFERENCE WALE - 4 AI
+    if token:
+        try:
+            from huggingface_hub import InferenceClient
+            combos = [
+                ("Qwen/Qwen-Image-Edit-2509", "nebius"),
+                ("Qwen/Qwen-Image-Edit-2509", "together"),
+                ("Qwen/Qwen-Image-Edit", "nebius"),
+                ("stabilityai/stable-diffusion-xl-base-1.0", "hf-inference"),
+            ]
+            for model, provider in combos:
+                try:
+                    client = InferenceClient(token=token, provider=provider, timeout=90)
+                    res = client.image_to_image(img_bytes, prompt=prompt, model=model)
+                    if isinstance(res, bytes):
+                        return Image.open(io.BytesIO(res)).convert("RGB"), f"REAL AI - {model}"
+                    if isinstance(res, Image.Image):
+                        return res.convert("RGB"), f"REAL AI - {model}"
+                except:
+                    continue
+        except:
+            pass
+
+    # 3. FREE AI - 2 AI
+    try:
+        q = urllib.parse.quote(prompt + ", cartoon, colorful")
+        for base in ["https://image.pollinations.ai/prompt/", "https://gen.pollinations.ai/image/"]:
             try:
                 url = f"{base}{q}?width=512&height=512&nologo=true&seed={int(time.time())%10000}"
                 r = requests.get(url, timeout=60)
@@ -125,52 +199,7 @@ def get_ai_image(img_pil, token, prompt):
         pass
 
     # 4. LAST - FILTER - Kabhi khaali nahi
-    return cartoon_filter(img_pil), "Cartoon Filter - Instant" (img_pil, token, prompt):
-    # Photo ko chota karo - Bada photo AI fail kar deta hai
-    img_small = img_pil.copy()
-    img_small.thumbnail((512, 512))
-    buf = io.BytesIO()
-    img_small.save(buf, format="PNG")
-    img_bytes = buf.getvalue()
-
-    # --- LAYER 1 - REAL AI - HF - 4 PROVIDER ---
-    if token:
-        from huggingface_hub import InferenceClient
-        combos = [
-            ("Qwen/Qwen-Image-Edit-2509", "nebius"),
-            ("Qwen/Qwen-Image-Edit-2509", "together"),
-            ("Qwen/Qwen-Image-Edit", "nebius"),
-            ("Qwen/Qwen-Image-Edit", "together"),
-            ("Qwen/Qwen-Image-Edit-2509", None),
-        ]
-        for model, provider in combos:
-            try:
-                if provider:
-                    client = InferenceClient(token=token, provider=provider, timeout=120)
-                else:
-                    client = InferenceClient(token=token, timeout=120)
-                res = client.image_to_image(img_bytes, prompt=prompt, model=model)
-                if isinstance(res, bytes):
-                    return Image.open(io.BytesIO(res)).convert("RGB"), "REAL AI - Qwen"
-                if isinstance(res, Image.Image):
-                    return res.convert("RGB"), "REAL AI - Qwen"
-            except Exception as e:
-                continue
-
-    # --- LAYER 2 - FREE AI - Pollinations - Bina token ke ---
-    try:
-        st.info("HF busy hai, FREE backup AI se bana raha hu...")
-        q = urllib.parse.quote(prompt + ", cartoon, colorful, high quality")
-        url = f"https://image.pollinations.ai/prompt/{q}?width=512&height=512&nologo=true&seed={int(time.time())%10000}"
-        r = requests.get(url, timeout=60)
-        if r.status_code == 200 and len(r.content) > 5000:
-            return Image.open(io.BytesIO(r.content)).convert("RGB"), "FREE AI - Pollinations"
-    except:
-        pass
-
-    # --- LAYER 3 - CARTOON FILTER - Kabhi fail nahi hoga ---
-    st.warning("AI busy hai, Cartoon Filter se bana raha hu - 1 sec me ban jayega...")
-    return cartoon_filter(img_pil), "Cartoon Filter - Instant"
+    return cartoon_filter(img_pil), "Cartoon Filter - Instant""
 
 # ================= PHOTO =================
 if choice == "📸 Photo - REAL AI":
