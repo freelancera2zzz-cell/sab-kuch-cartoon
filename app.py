@@ -27,7 +27,7 @@ prompts = {
 # ===== REAL AI - NAYA MODEL - QWEN IMAGE EDIT =====
 def get_ai_image(img_pil, token, prompt):
     from huggingface_hub import InferenceClient
-    client = InferenceClient(token=token, provider="fal-ai")
+    client = InferenceClient(token=token, provider="hf-inference")
     models = ["Qwen/Qwen-Image-Edit-2509", "black-forest-labs/FLUX.1-schnell", "Qwen/Qwen-Image-Edit"]
     last_err = ""
     for m in models:
