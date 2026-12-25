@@ -27,12 +27,21 @@ prompts = {
 # ===== REAL AI - NAYA MODEL - QWEN IMAGE EDIT =====
 def get_ai_image(img_pil, token, prompt):
     from huggingface_hub import InferenceClient
+    import io
     client = InferenceClient(token=token, provider="hf-inference")
-    models = ["Qwen/Qwen-Image-Edit-2509", "black-forest-labs/FLUX.1-schnell", "Qwen/Qwen-Image-Edit"]
+    # PIL Image ko bytes me badlo - AI ko aise hi chahiye
+    buf = io.BytesIO()
+    img_pil.save(buf, format="PNG")
+    img_bytes = buf.getvalue()
+    models = ["Qwen/Qwen-Image-Edit-2509", "Qwen/Qwen-Image-Edit", "black-forest-labs/FLUX.1-schnell"]
     last_err = ""
     for m in models:
         try:
-            return client.image_to_image(img_pil, prompt="Transform into cartoon: " + prompt, model=m)
+            res = client.image_to_image(img_bytes, prompt="Transform into cartoon: " + prompt, model=m)
+            # Agar AI bytes de to PIL me badlo
+            if isinstance(res, bytes):
+                return Image.open(io.BytesIO(res)).convert("RGB")
+            return res
         except Exception as e:
             last_err = str(e)
             continue
