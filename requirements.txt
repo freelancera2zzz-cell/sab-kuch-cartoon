@@ -5,3 +5,4 @@ Pillow
 huggingface_hub
 requests
 moviepy
+gradio_client
