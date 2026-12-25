@@ -4,3 +4,4 @@ numpy
 Pillow
 huggingface_hub
 requests
+moviepy
